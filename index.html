@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Services Locaux</title>
+<style>
+body{font-family:Arial,sans-serif;margin:20px;}
+input, select, button{margin:5px 0;padding:8px;width:100%;max-width:300px;}
+.prestataire{border:1px solid #ccc;padding:10px;margin:10px 0;border-radius:5px;}
+</style>
+</head>
+<body>
+<h1>Services Locaux</h1>
+
+<h2>Inscription Prestataire</h2>
+<form id="inscriptionForm">
+  <input type="text" id="nom" placeholder="Nom complet" required>
+  <input type="text" id="metier" placeholder="Métier" required>
+  <input type="text" id="categorie" placeholder="Catégorie" required>
+  <input type="text" id="zone" placeholder="Zone" required>
+  <input type="text" id="telephone" placeholder="Téléphone" required>
+  <button type="submit">S’inscrire</button>
+</form>
+
+<hr>
+
+<h2>Rechercher un prestataire</h2>
+<input type="text" id="searchInput" placeholder="Rechercher un métier...">
+<div id="prestatairesResults"></div>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-database.js";
+
+// 🔹 Mets ton Firebase config ici
+const firebaseConfig = {
+  apiKey: "TON_API_KEY",
+  authDomain: "services-locaux.firebaseapp.com",
+  databaseURL: "https://services-locaux-default-rtdb.firebaseio.com",
+  projectId: "services-locaux",
+  storageBucket: "services-locaux.appspot.com",
+  messagingSenderId: "377929707274",
+  appId: "1:377929707274:web:c08d0e246f4ae0084c54f3"
+};
+
+// Initialisation Firebase
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ✅ Inscription prestataire
+const form = document.getElementById('inscriptionForm');
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const nom = document.getElementById('nom').value;
+  const metier = document.getElementById('metier').value;
+  const categorie = document.getElementById('categorie').value;
+  const zone = document.getElementById('zone').value;
+  const telephone = document.getElementById('telephone').value;
+
+  const newPrestataire = { nom, metier, categorie, zone, telephone, statut: "Disponible" };
+  push(ref(db, 'prestataires'), newPrestataire)
+    .then(() => alert('Inscription réussie !'))
+    .catch(err => alert('Erreur : ' + err));
+
+  form.reset();
+});
+
+// ✅ Affichage en temps réel
+const searchInput = document.getElementById('searchInput');
+const resultsDiv = document.getElementById('prestatairesResults');
+
+function afficherPrestataires() {
+  const query = searchInput.value.toLowerCase();
+  onValue(ref(db, 'prestataires'), snapshot => {
+    const data = snapshot.val();
+    resultsDiv.innerHTML = '';
+    for (let key in data) {
+      const p = data[key];
+      if(p.statut === "Disponible" && p.metier.toLowerCase().includes(query)){
+        resultsDiv.innerHTML += `
+          <div class="prestataire">
+            <p><strong>${p.nom}</strong> - ${p.metier} - Zone: ${p.zone}</p>
+            <p><a href="https://wa.me/${p.telephone}" target="_blank">Contacter via WhatsApp</a></p>
+          </div>`;
+      }
+    }
+    if(resultsDiv.innerHTML==='') resultsDiv.innerHTML='<p>Aucun prestataire trouvé.</p>';
+  });
+}
+
+searchInput.addEventListener('input', afficherPrestataires);
+afficherPrestataires(); // pour afficher tout au chargement
+</script>
+</body>
+</html>
